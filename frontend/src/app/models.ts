@@ -1,0 +1,12 @@
+export interface Consumer {instrument:string;module:string;flow:string;evidence:string;testIds:string}
+export interface ComponentDefinition {id:string;name:string;type:string;module:string;owner:string;shared:boolean;consumers:Consumer[]}
+export interface Configuration {instruments:string[];modules:string[];componentTypes:string[];environments:string[];components:ComponentDefinition[]}
+export interface ConfigEnvelope {revision:number;data:Configuration}
+export interface ManifestItem {componentId:string;name:string;type:string;shared:boolean;action:string;description:string;packageFile:string;version:string;deployOrder:number;dependencies:string;preservedFixes:string;deploymentSteps:string;rollback:string;unitTestEvidence:string;packaged:string;packageEvidence:string}
+export interface Impact {componentId:string;instrument:string;module:string;flow:string;reason:string;required:boolean;exclusion:string;testIds:string;owner:string;result:string;evidence:string}
+export interface Deployment {environment:string;componentId:string;attemptId:string;packageRevision:string;beforeVersion:string;expectedVersion:string;actualVersion:string;status:string;verifier:string;verifiedAt:string;evidence:string;backupReference:string;postDeployment:string}
+export interface Check {id:string;label:string;result:string;evidence:string}
+export interface ChangeForm {ticketId:string;title:string;type:string;summary:string;expectedBehavior:string;primaryInstrument:string;releaseId:string;developer:string;qaOwner:string;reviewer:string;tapVersion:string;entity:string;sourceReference:string;risk:string;riskReason:string;status:string;catalogueRevision:number;impactNotes:string;exceptionNotes:string;manifest:ManifestItem[];impacts:Impact[];deployments:Deployment[];checks:Check[];developmentSignoff:string;packagingSignoff:string;qaSignoff:string;releaseSignoff:string}
+export interface ChangeEnvelope {id:number;version:number;createdAt:string;updatedAt:string;data:ChangeForm}
+export interface AuditEntry {version:number;recordedAt:string;actor:string}
+export function blankForm():ChangeForm{return {ticketId:'',title:'',type:'Defect fix',summary:'',expectedBehavior:'',primaryInstrument:'',releaseId:'',developer:'',qaOwner:'',reviewer:'',tapVersion:'',entity:'',sourceReference:'',risk:'Medium',riskReason:'',status:'DRAFT',catalogueRevision:0,impactNotes:'',exceptionNotes:'',manifest:[],impacts:[],deployments:[],checks:[],developmentSignoff:'',packagingSignoff:'',qaSignoff:'',releaseSignoff:''};}

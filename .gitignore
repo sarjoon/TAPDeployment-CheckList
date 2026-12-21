@@ -1,0 +1,15 @@
+backend/target/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+data/
+tools/
+*.log
+.idea/
+.vscode/
+
+frontend/test-results/
+frontend/playwright-report/
+
+dist/
+output/

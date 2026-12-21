@@ -1,0 +1,143 @@
+import { test, expect } from '@playwright/test';
+
+test('100 components, 250 consumers, cross-page selection and paginated regression stay manageable',async({page,request})=>{
+ const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+ const original=await (await request.get('/api/configuration')).json();
+ const seed=structuredClone(original.data);
+ seed.components=Array.from({length:100},(_,index)=>({
+  id:'scale-'+String(index+1).padStart(3,'0'),name:'SCALE_COMPONENT_'+String(index+1).padStart(3,'0'),
+  type:seed.componentTypes[0],module:seed.modules[0],owner:'Catalogue owner',shared:true,
+  consumers:Array.from({length:index===0?250:3},(_,j)=>({instrument:seed.instruments[j%seed.instruments.length],module:seed.modules[0],flow:'Flow '+String(j+1).padStart(3,'0'),evidence:'Verified reference '+j,testIds:'REG-'+String(j+1).padStart(3,'0')}))
+ }));
+ const seeded=await request.put('/api/configuration',{data:{revision:original.revision,data:seed}});
+ expect(seeded.status()).toBe(200);
+ try{
+  await page.goto('/');
+  await page.getByRole('button',{name:'Configuration',exact:true}).click();
+  const catalogue=page.getByRole('table',{name:'Component catalogue',exact:true});
+  await expect(catalogue.locator('tbody tr')).toHaveCount(20);
+  await expect(page.getByText(/of 100 components/)).toBeVisible();
+  await page.screenshot({path:'../backend/target/ui-catalogue-100.png',fullPage:true});
+  await page.getByRole('button',{name:'Next components page',exact:true}).click();
+  await expect(catalogue.getByText('SCALE_COMPONENT_021',{exact:true})).toBeVisible();
+  await page.getByLabel('Search catalogue components').fill('SCALE_COMPONENT_001');
+  await expect(catalogue.locator('tbody tr')).toHaveCount(1);
+  await page.getByRole('button',{name:'View consumers of SCALE_COMPONENT_001',exact:true}).click();
+  const editor=page.getByRole('dialog',{name:'Component editor',exact:true});
+  const consumers=editor.getByRole('table',{name:'Component consumers',exact:true});
+  await expect(consumers.locator('tbody tr')).toHaveCount(10);
+  await expect(editor.getByText(/of 250 component consumers/)).toBeVisible();
+  await page.screenshot({path:'../backend/target/ui-consumers-250.png',fullPage:true});
+  await editor.getByRole('button',{name:'Next component consumers page',exact:true}).click();
+  await expect(consumers.getByText('Flow 011',{exact:true})).toBeVisible();
+  await editor.getByLabel('Search component consumers').fill('Flow 250');
+  await expect(consumers.locator('tbody tr')).toHaveCount(1);
+  await editor.getByRole('button',{name:'Edit consumer Flow 250',exact:true}).click();
+  await editor.getByLabel('Regression suite / test IDs',{exact:true}).fill('REG-SCALE-UPDATED');
+  await editor.getByRole('button',{name:'Apply consumer',exact:true}).click();
+  await editor.getByRole('button',{name:'Apply component',exact:true}).click();
+  await page.getByRole('button',{name:'Save configuration',exact:true}).click();
+  await expect(page.getByRole('status')).toContainText('Configuration saved');
+  let saved=await (await request.get('/api/configuration')).json();
+  expect(saved.data.components[0].consumers[249].testIds).toBe('REG-SCALE-UPDATED');
+
+  await page.getByRole('button',{name:'+ Add component',exact:true}).click();
+  await editor.getByLabel('Exact object name *',{exact:true}).fill('SCALE_NEW_COMPONENT');
+  await editor.getByRole('button',{name:'Manage consumers →',exact:true}).click();
+  await editor.getByRole('button',{name:'+ Add consumer',exact:true}).click();
+  await editor.getByLabel('Business flow *',{exact:true}).fill('New instrument flow');
+  await editor.getByRole('button',{name:'Apply consumer',exact:true}).click();
+  await editor.getByRole('button',{name:'Apply component',exact:true}).click();
+  await page.getByRole('button',{name:'Save configuration',exact:true}).click();
+  await expect(page.getByRole('status')).toContainText('Configuration saved');
+
+  await page.getByLabel('Search catalogue components').fill('SCALE_NEW_COMPONENT');
+  await page.getByRole('button',{name:'Edit component SCALE_NEW_COMPONENT',exact:true}).click();
+  await editor.getByLabel('Owner',{exact:true}).fill('SHOULD-NOT-PERSIST');
+  page.once('dialog',dialog=>dialog.accept());
+  await page.keyboard.press('Escape');
+  await expect(editor).not.toBeVisible();
+  saved=await (await request.get('/api/configuration')).json();
+  expect(saved.data.components.find((c:any)=>c.name==='SCALE_NEW_COMPONENT').owner).toBe('');
+  await page.getByRole('button',{name:'Consumer directory',exact:false}).click();
+  await page.getByLabel('Search consumer directory').fill('Flow 250');
+  await expect(page.getByRole('table',{name:'Consumer directory',exact:true}).locator('tbody tr')).toHaveCount(1);
+
+  await page.getByRole('button',{name:'Change register',exact:true}).click();
+  await page.getByRole('button',{name:'+ New change',exact:true}).click();
+  await page.getByLabel('Ticket / defect ID *',{exact:true}).fill('SCALE-CHECK');
+  await page.getByLabel('Change title *',{exact:true}).fill('Bulk component scope verification');
+  await page.getByLabel('Development owner *',{exact:true}).fill('Scale test');
+  await page.getByRole('button',{name:'Components',exact:false}).click();
+  await page.getByRole('button',{name:'+ Add components',exact:true}).click();
+  const picker=page.getByRole('dialog',{name:'Add components to change',exact:true});
+  await expect(picker.getByRole('table',{name:'Component picker'}).locator('tbody tr')).toHaveCount(20);
+  await picker.getByRole('button',{name:'Select this page',exact:true}).click();
+  await picker.getByRole('button',{name:'Next catalogue components page',exact:true}).click();
+  await picker.getByRole('checkbox',{name:'Select SCALE_COMPONENT_021',exact:true}).check();
+  await picker.getByLabel('Search component picker').fill('SCALE_COMPONENT_100');
+  await picker.getByRole('checkbox',{name:'Select SCALE_COMPONENT_100',exact:true}).check();
+  await expect(picker.getByText('22',{exact:true})).toBeVisible();
+  await picker.getByRole('button',{name:'Add selected (22)',exact:true}).click();
+  const manifest=page.getByRole('table',{name:'Change component manifest',exact:true});
+  await expect(manifest.locator('tbody tr')).toHaveCount(20);
+  await page.getByRole('button',{name:'Next manifest components page',exact:true}).click();
+  await expect(manifest.locator('tbody tr')).toHaveCount(2);
+  await page.getByLabel('Search manifest components').fill('SCALE_COMPONENT_100');
+  await page.getByRole('button',{name:'Edit manifest SCALE_COMPONENT_100',exact:true}).click();
+  await page.getByLabel('Technical change and reason',{exact:true}).fill('Scale test technical change');
+  await page.getByLabel('Expected version / export reference',{exact:true}).fill('v2');
+  await page.getByRole('button',{name:'Apply component details',exact:true}).click();
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();
+  await expect(page.getByRole('status')).toContainText('Draft saved');
+
+  await page.getByRole('button',{name:'Impact & testing',exact:false}).click();
+  await page.getByRole('button',{name:'Refresh impact suggestions',exact:true}).click();
+  await expect(page.getByRole('status')).toContainText('313 consumer rows added');
+  const impacts=page.getByRole('table',{name:'Regression assessments',exact:true});
+  await expect(impacts.locator('tbody tr')).toHaveCount(20);
+  await page.getByLabel('Search regression assessments').fill('Flow 250');
+  await expect(impacts.locator('tbody tr')).toHaveCount(1);
+  await impacts.getByRole('button',{name:/Edit regression/}).click();
+  const assessment=page.getByRole('dialog',{name:'Regression assessment editor'});
+  await assessment.getByLabel('QA owner / exclusion approver',{exact:true}).fill('QA scale owner');
+  await assessment.getByRole('button',{name:'Apply assessment',exact:true}).click();
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();
+  await expect(page.getByRole('status')).toContainText('Draft saved');
+  const records=await (await request.get('/api/changes')).json();
+  const record=records.find((r:any)=>r.data.ticketId==='SCALE-CHECK');
+  expect(record.data.manifest).toHaveLength(22);
+  expect(record.data.impacts).toHaveLength(313);
+  expect(record.data.impacts.find((i:any)=>i.flow==='Flow 250').owner).toBe('QA scale owner');
+  await page.getByRole('button',{name:'Packaging',exact:false}).click();
+  await expect(page.getByRole('table',{name:'Package reconciliation',exact:true}).locator('tbody tr')).toHaveCount(20);
+  await page.getByRole('button',{name:'Review packaging SCALE_COMPONENT_001',exact:true}).click();
+  await page.getByRole('combobox',{name:'Component packaged',exact:true}).selectOption('Yes');
+  await page.getByLabel('Inclusion / prerequisite evidence',{exact:true}).fill('Scale test package matched');
+  await page.getByRole('button',{name:'Apply packaging review',exact:true}).click();
+  await page.getByRole('button',{name:'Environments',exact:false}).click();
+  await page.getByLabel('Environment to add').selectOption('SIT');
+  await page.getByRole('button',{name:'Add manifest to environment',exact:true}).click();
+  await expect(page.getByRole('table',{name:'Environment verification',exact:true}).locator('tbody tr')).toHaveCount(20);
+  await page.getByRole('button',{name:'Next deployment verifications page',exact:true}).click();
+  await expect(page.getByRole('table',{name:'Environment verification',exact:true}).locator('tbody tr')).toHaveCount(2);
+  await page.getByRole('button',{name:'Review deployment SIT SCALE_COMPONENT_100 21',exact:true}).click();
+  await expect(page.getByLabel('Expected after',{exact:true})).toHaveValue('v2');
+  await page.getByLabel('Deployment attempt ID',{exact:true}).fill('DEP-SCALE');
+  await page.getByRole('button',{name:'Apply verification',exact:true}).click();
+  const saveCompleted=page.waitForResponse(response=>response.url().includes('/api/changes/')&&response.request().method()==='PUT');
+  await page.getByRole('button',{name:'Save draft',exact:true}).click();
+  expect((await saveCompleted).status()).toBe(200);
+  await expect(page.getByRole('status')).toContainText('Draft saved');
+  const persisted=await (await request.get('/api/changes')).json();
+  const updated=persisted.find((r:any)=>r.data.ticketId==='SCALE-CHECK');
+  expect(updated.data.manifest[0].packaged).toBe('Yes');
+  expect(updated.data.deployments[21].attemptId).toBe('DEP-SCALE');
+  await page.setViewportSize({width:390,height:844});
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+ }finally{
+  const current=await (await request.get('/api/configuration')).json();
+  expect((await request.put('/api/configuration',{data:{revision:current.revision,data:original.data}})).status()).toBe(200);
+ }
+});

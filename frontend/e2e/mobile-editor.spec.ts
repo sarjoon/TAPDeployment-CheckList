@@ -1,0 +1,22 @@
+import {test,expect} from '@playwright/test';
+test('mobile focused editor fits the viewport and cancels without saving',async({page})=>{
+ await page.setViewportSize({width:390,height:844});
+ await page.goto('/');
+ await page.getByRole('button',{name:'Configuration',exact:true}).click();
+ await page.getByRole('button',{name:'+ Add component',exact:true}).click();
+ const editor=page.getByRole('dialog',{name:'Component editor',exact:true});
+ await editor.getByLabel('Exact object name *',{exact:true}).fill('MOBILE_UNSAVED');
+ await editor.getByRole('button',{name:'Manage consumers →',exact:true}).click();
+ await editor.getByRole('button',{name:'+ Add consumer',exact:true}).click();
+ await editor.getByLabel('Business flow *',{exact:true}).fill('Mobile flow');
+ await editor.getByRole('button',{name:'Apply consumer',exact:true}).click();
+ const bounds=await editor.boundingBox();
+ expect(bounds!.x).toBeGreaterThanOrEqual(0);
+ expect(bounds!.x+bounds!.width).toBeLessThanOrEqual(390);
+ expect(bounds!.y+bounds!.height).toBeLessThanOrEqual(844);
+ await page.screenshot({path:'../backend/target/ui-mobile-editor.png',fullPage:true});
+ page.once('dialog',d=>d.accept());await page.keyboard.press('Escape');
+ await expect(editor).not.toBeVisible();
+ await expect(page.getByRole('button',{name:'+ Add component',exact:true})).toBeFocused();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});

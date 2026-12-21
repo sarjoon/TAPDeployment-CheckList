@@ -1,0 +1,71 @@
+<div class="app-shell">
+ <aside class="sidebar"><a class="brand" href="#" (click)="$event.preventDefault(); navigate('records')"><span class="brand-mark">T</span><span>TAP<span class="brand-sub">Deployment checklist</span></span></a>
+  <p class="nav-label">WORKSPACE</p>
+  <button class="nav-item" [class.active]="page()!=='configuration'" (click)="navigate('records')" [disabled]="busy()">Change register</button>
+  <button class="nav-item" [class.active]="page()==='configuration'" (click)="navigate('configuration')" [disabled]="busy()">Configuration</button>
+  <div class="sidebar-note"><span class="status-dot"></span> Local workspace<p>Component visibility.<br>Confident handovers.</p></div>
+ </aside>
+ <main>
+  <header class="topbar"><span>RELEASE ASSURANCE <span class="separator">/</span> TAP CORE</span><span class="tag">Local edition</span></header>
+  <div class="content">
+   @if(error()){<div class="alert error" role="alert">{{error()}}</div>}
+   @if(notice()){<div class="alert success" role="status">{{notice()}}</div>}
+   @if(busy()){<div class="loading" role="status">Working…</div>}
+   @if(!config()&&!busy()){<div class="panel"><h1>Connect to the application</h1><p>Start the Spring Boot server and reload.</p><button (click)="load()">Retry connection</button></div>}
+   @if(page()==='records'){
+    <div class="page-heading"><div><p class="eyebrow">CHANGE REGISTER</p><h1>Every component. Accounted for.</h1><p>Track changes, understand their reach, and verify each deployment.</p></div><button class="primary" (click)="start()" [disabled]="!config()||busy()">+ New change</button></div>
+    <div class="metrics"><div><span>Total records</span><strong>{{records().length}}</strong></div><div><span>Drafts in progress</span><strong>{{draftCount()}}</strong><small>Open a record to review completion</small></div><div><span>Catalogue components</span><strong>{{config()?.data?.components?.length || 0}}</strong></div><div><span>Configured environments</span><strong>{{config()?.data?.environments?.length || 0}}</strong></div></div>
+    <section class="panel"><div class="panel-header"><h2>Changes & implementations</h2><input class="search" aria-label="Search changes" placeholder="Search ticket, title, or release…" [ngModel]="search()" (ngModelChange)="search.set($event)"></div>
+     @if(filtered().length){<div class="table-scroll"><table><thead><tr><th>Ticket / change</th><th>Type</th><th>Release</th><th>Components</th><th>Status</th><th>Updated</th><th></th></tr></thead><tbody>@for(r of filtered();track r.id){<tr><td><strong>{{r.data.ticketId}}</strong><span class="cell-sub">{{r.data.title}}</span></td><td>{{r.data.type}}</td><td>{{r.data.releaseId||'—'}}</td><td>{{r.data.manifest.length}}</td><td><span class="badge" [class.final]="r.data.status==='FINAL'">{{r.data.status}}</span></td><td>{{r.updatedAt|date:'dd MMM yyyy, HH:mm'}}</td><td><button class="text-button" (click)="open(r.id)" [disabled]="busy()">Open →</button></td></tr>}</tbody></table></div>}
+     @else{<div class="empty-state"><span class="empty-icon">✓</span><h3>{{search()?'No matching changes':'Start with a clear change record'}}</h3><p>{{search()?'Try another ticket, title, or release.':'Add a defect or implementation, then map its components and testing scope.'}}</p>@if(!search()){<button (click)="start()" [disabled]="!config()||busy()">Create first change</button>}</div>}
+    </section><p class="footnote">Catalogue relationships suggest impact. Development and QA remain responsible for confirming the complete scope.</p>
+   }
+   @if(page()==='editor'){
+    <div class="page-heading"><div><p class="eyebrow">{{editingId?'CHANGE #'+editingId+' · REVISION '+version:'NEW CHANGE'}}</p><h1>{{form.title||'Create a change record'}}</h1><p>{{form.status}} · {{dirty?'Unsaved changes':'Saved state'}} · Catalogue revision {{form.catalogueRevision}}</p></div><div class="actions"><button (click)="download()" [disabled]="busy()||!editingId||dirty">Export PDF</button><button class="primary" (click)="save(false)" [disabled]="busy()||workspaceEditing">Save draft</button></div></div>
+    <nav class="steps" aria-label="Change form sections">@for(s of stages;track s;let i=$index){<button [class.selected]="stage()===i" (click)="stage.set(i)"><span>{{i+1}}</span>{{s}}</button>}</nav>
+    <fieldset class="editor" [disabled]="busy()" (input)="markEditorDirty($event)" (change)="markEditorDirty($event)">
+     @if(stage()===0){
+      <section class="panel"><div class="section-intro"><p class="eyebrow">01 / DEFINE THE CHANGE</p><h2>What is changing, and why?</h2><p>Connect the business need to the release and accountable owners.</p></div>
+       <div class="form-grid">
+        <label>Ticket / defect ID *<input [(ngModel)]="form.ticketId" maxlength="120" placeholder="e.g. DEF-1042"></label>
+        <label>Change type<select [(ngModel)]="form.type"><option>Defect fix</option><option>Implementation</option><option>Enhancement</option><option>Emergency fix</option></select></label>
+        <label class="full">Change title *<input [(ngModel)]="form.title" maxlength="240" placeholder="Describe the change in one sentence"></label>
+        <label>Primary instrument<select [(ngModel)]="form.primaryInstrument"><option value="">Select instrument</option>@for(v of config()?.data?.instruments;track v){<option>{{v}}</option>}</select></label>
+        <label>Release / package ID<input [(ngModel)]="form.releaseId"></label>
+        <label>Development owner *<input [(ngModel)]="form.developer" maxlength="200"></label><label>Technical reviewer<input [(ngModel)]="form.reviewer"></label><label>QA owner<input [(ngModel)]="form.qaOwner"></label><label>TAP version / patch<input [(ngModel)]="form.tapVersion"></label><label>Entity / country<input [(ngModel)]="form.entity"></label><label>Source branch / tag / export reference<input [(ngModel)]="form.sourceReference"></label>
+        <label class="full">Defect symptom / implementation requirement<textarea [(ngModel)]="form.summary" rows="3"></textarea></label>
+        <label class="full">Expected behaviour<textarea [(ngModel)]="form.expectedBehavior" rows="3"></textarea></label>
+        <label>Risk rating<select [(ngModel)]="form.risk"><option>Low</option><option>Medium</option><option>High</option></select></label><label>Reason for risk rating<input [(ngModel)]="form.riskReason"></label>
+       </div>
+      </section>
+     }
+     @if(stage()===1){
+      <section class="panel"><div class="section-intro"><p class="eyebrow">02 / COMPONENT MANIFEST</p><h2>Define the deployment scope</h2><p>Select multiple catalogue objects, then edit individual component details from the manifest table.</p></div></section>
+      <tap-manifest-manager [items]="form.manifest" [configuration]="config()?.data||null" (changed)="updateManifest($event)" (editingChanged)="workspaceEditing=$event" />
+     }
+     @if(stage()===2){
+      <section class="panel"><div class="section-intro"><p class="eyebrow">03 / IMPACT & REGRESSION</p><h2>Follow the shared dependencies</h2><p>Refresh the catalogue suggestions, then search or filter the regression matrix and review one assessment at a time.</p></div><button class="primary" (click)="suggest()" [disabled]="busy()||!form.manifest.length">Refresh impact suggestions</button><label class="spaced">Scope notes / unknown dependencies<textarea [(ngModel)]="form.impactNotes"></textarea></label></section>
+      <tap-impact-manager [items]="form.impacts" [manifest]="form.manifest" [configuration]="config()?.data||null" (changed)="updateImpacts($event)" (editingChanged)="workspaceEditing=$event" />
+     }
+     @if(stage()===3){
+      <section class="panel"><div class="section-intro"><p class="eyebrow">04 / PACKAGE COMPLETENESS</p><h2>Reconcile the approved manifest</h2><p>Verify object contents, overlapping tickets, dependencies and retained earlier fixes. Evidence is required for Yes and N/A.</p></div></section>
+      <tap-packaging-manager [items]="form.manifest" (changed)="updateManifest($event)" (editingChanged)="workspaceEditing=$event" />
+      <section class="panel"><h2>Handover checklist</h2>@for(c of form.checks;track c.id){<div class="check-row"><strong>{{c.label}}</strong><label>Result<select [(ngModel)]="c.result"><option>Unknown</option><option>Yes</option><option>No</option><option>N/A</option></select></label><label>Evidence / N/A reason<textarea [(ngModel)]="c.evidence"></textarea></label></div>}</section>
+     }
+     @if(stage()===4){
+      <section class="panel"><div class="section-intro"><p class="eyebrow">05 / ENVIRONMENT VERIFICATION</p><h2>Verify each component in each target</h2><p>Add the manifest to an environment, then review individual component versions and deployment attempts.</p></div><div class="inline-controls"><select aria-label="Environment to add" [(ngModel)]="selectedEnvironment"><option value="">Select environment…</option>@for(e of config()?.data?.environments;track e){<option>{{e}}</option>}</select><button (click)="addEnvironment()">Add manifest to environment</button></div></section>
+      <tap-deployment-manager [items]="form.deployments" [manifest]="form.manifest" (changed)="updateDeployments($event)" (editingChanged)="workspaceEditing=$event" />
+     }
+     @if(stage()===5){
+      <section class="panel"><div class="section-intro"><p class="eyebrow">06 / REVIEW & SIGN-OFF</p><h2>Complete the handover</h2><p>Enter names, dates and evidence references. These are recorded attestations, not authenticated electronic signatures.</p></div><div class="form-grid"><label>Development sign-off<textarea [(ngModel)]="form.developmentSignoff"></textarea></label><label>Packaging review sign-off<textarea [(ngModel)]="form.packagingSignoff"></textarea></label><label>QA sign-off<textarea [(ngModel)]="form.qaSignoff"></textarea></label><label>Release authority sign-off<textarea [(ngModel)]="form.releaseSignoff"></textarea></label><label class="full">Exceptions / risks / owner / resolution / approving authority<textarea [(ngModel)]="form.exceptionNotes"></textarea></label></div><div class="final-callout"><div><h3>Ready to finalise?</h3><p>Finalisation validates completed coverage, package evidence, matched deployments and all sign-offs. Exception notes do not bypass these checks.</p></div><button class="primary" (click)="save(true)" [disabled]="busy()">Validate & save final</button></div></section>
+      @if(history.length){<section class="panel"><h2>Saved revision history</h2><p class="hint">Actor is the development owner entered in that revision.</p>@for(a of history;track a.version){<p>Revision {{a.version}} · {{a.recordedAt|date:'dd MMM yyyy, HH:mm'}} · {{a.actor}}</p>}</section>}
+     }
+    </fieldset><footer class="editor-footer"><button (click)="stage.set(stage()-1)" [disabled]="stage()===0">← Previous</button><span>Step {{stage()+1}} of {{stages.length}}</span><button (click)="stage.set(stage()+1)" [disabled]="stage()===stages.length-1">Next →</button></footer>
+   }
+   @if(page()==='configuration'){
+    <div class="page-heading"><div><p class="eyebrow">CONFIGURATION / REVISION {{configVersion}}</p><h1>Map your TAP landscape</h1><p>Search the component catalogue and consumer directory. Edit one record at a time.</p></div><div class="actions"><span class="save-state">{{catalogueEditing?'Editor open':configDirty?'Unsaved configuration edits':'Configuration saved'}}</span><button class="primary" (click)="saveConfiguration()" [disabled]="busy()||catalogueEditing">Save configuration</button></div></div>
+    <tap-catalogue-manager [configuration]="configDraft" [busy]="busy()" (changed)="updateCatalogue($event)" (editingChanged)="catalogueEditing=$event" />
+   }
+  </div>
+ </main>
+</div>
