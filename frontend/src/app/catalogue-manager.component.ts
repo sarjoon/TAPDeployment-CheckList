@@ -1,3 +1,4 @@
+import { createComponentId } from './component-id';
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ComponentDefinition, Configuration, Consumer } from './models';
@@ -28,7 +29,7 @@ export class CatalogueManagerComponent {
  get visibleConsumers(){return this.consumers.slice(this.consumerPage*10,(this.consumerPage+1)*10);}
  reset(){this.query='';this.type='';this.module='';this.scope='';this.sort='name';this.page=0;}
  openComponent(source?:ComponentDefinition){
-  this.component=source?structuredClone(source):{id:crypto.randomUUID(),name:'',type:this.catalogue.componentTypes[0]||'',module:this.catalogue.modules[0]||'',owner:'',shared:false,consumers:[]};
+  this.component=source?structuredClone(source):{id:createComponentId(),name:'',type:this.catalogue.componentTypes[0]||'',module:this.catalogue.modules[0]||'',owner:'',shared:false,consumers:[]};
   this.componentIsNew=!source;this.componentTab='details';this.componentDirty=false;this.consumer=null;this.consumerQuery='';this.consumerInstrument='';this.consumerPage=0;this.localError='';this.editingChanged.emit(true);
  }
  openDirectory(component:ComponentDefinition,index:number){this.openComponent(component);this.componentTab='consumers';this.openConsumer(index);}

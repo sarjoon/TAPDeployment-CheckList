@@ -32,3 +32,9 @@ Reproduce builds with build.ps1. Start the application with run.ps1 and open htt
 - Desktop catalogue, consumer editor, regression table and mobile editor screenshots inspected for readability and overflow.
 - Tests used an isolated in-memory database on port 18083. No user database was changed.
 - Published current JAR: dist/tap-deployment-checklist-v2.jar; both launch/build script variants updated to use it. Previous running application left untouched.
+
+## HTTP deployment UUID compatibility
+
+Component catalogue creation now uses createComponentId(). It uses native crypto.randomUUID when available and a UUID v4 fallback backed by crypto.getRandomValues on HTTP origins where randomUUID is unavailable. No browser security flags are required. Rebuilt Angular assets are included in backend/src/main/resources/static, so a normal build does not require npm.
+
+Verification: production Angular build and Maven executable-JAR packaging succeeded. The browser regression test disables randomUUID, creates two components, saves configuration, reloads, and verifies distinct UUID v4 identifiers and no browser errors. The existing mobile component editor test also passes using native randomUUID.
