@@ -10,6 +10,7 @@ if errorlevel 1 (
 )
 set "TAP_BUILD_OPTIONS="
 if /i "%~1"=="--skip-frontend" set "TAP_BUILD_OPTIONS=-Dfrontend.skip=true"
+if /i "%~1"=="--build-frontend" set "TAP_BUILD_OPTIONS=-Dfrontend.skip=false"
 call mvn.cmd clean verify %TAP_BUILD_OPTIONS%
 if errorlevel 1 (
   echo Build failed. Check the output above.

@@ -1,4 +1,4 @@
-param([switch]$SkipFrontend)
+param([switch]$SkipFrontend, [switch]$BuildFrontend)
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 if (Test-Path '.\tools\jdk21') {
@@ -7,6 +7,7 @@ if (Test-Path '.\tools\jdk21') {
 }
 $tapArgs = @('clean','verify')
 if ($SkipFrontend) { $tapArgs += '-Dfrontend.skip=true' }
+if ($BuildFrontend) { $tapArgs += '-Dfrontend.skip=false' }
 & mvn.cmd @tapArgs
 if ($LASTEXITCODE -ne 0) { throw 'Build failed. Check the output above.' }
 New-Item -ItemType Directory -Path '.\dist' -Force | Out-Null

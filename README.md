@@ -17,7 +17,7 @@ To rebuild later, stop the running application and run `build.cmd`. These Comman
 
 ## Start from PowerShell
 
-Requires Java 17+, Maven 3.6.3+, Node 24.15+ and npm to build. Only Java is needed to run the built JAR. The initial setup includes an ignored project-local Temurin JDK 21 because the machine's installed OpenLogic JDK could not start.
+Requires Java 17+ and Maven 3.6.3+ to build using the included frontend files. Node and npm are only needed when rebuilding Angular. Only Java is needed to run the built JAR. The initial setup includes an ignored project-local Temurin JDK 21 because the machine's installed OpenLogic JDK could not start.
 
 ```powershell
 cd 'D:\Personal Projects\TapDeployment-CheckList'
@@ -31,7 +31,9 @@ Open http://localhost:8080. To run directly using a functioning Java installatio
 java -jar dist/tap-deployment-checklist-v2.jar
 ```
 
-The first Maven build runs npm ci, compiles Angular, copies its output into the backend and builds the executable JAR. package-lock.json pins frontend dependencies. Maven uses npm.cmd on Windows and npm elsewhere through the exec plugin's platform handling.
+The compiled Angular frontend is included in backend/src/main/resources/static and should be committed to Git. A normal build.cmd or mvn clean verify packages these files without Node, npm, or npm registry access. Maven still needs access to its Java dependencies through your approved Maven repository.
+
+After changing Angular source, use build.cmd --build-frontend (or mvn clean verify -Dfrontend.skip=false) on a machine with Node and npm. This opt-in profile runs npm ci and builds Angular. Copy frontend/dist/tap/browser contents into backend/src/main/resources/static and commit the refreshed static files before building in UOB.
 
 ## Workflow
 
