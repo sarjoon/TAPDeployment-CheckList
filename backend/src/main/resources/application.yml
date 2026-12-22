@@ -22,3 +22,7 @@ spring:
   servlet:
     multipart:
       enabled: false
+
+tap:
+  reports:
+    directory: ${TAP_REPORT_DIR:${TAP_STORAGE_DIR:./data}/reports}

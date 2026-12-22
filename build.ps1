@@ -11,5 +11,5 @@ if ($BuildFrontend) { $tapArgs += '-Dfrontend.skip=false' }
 & mvn.cmd @tapArgs
 if ($LASTEXITCODE -ne 0) { throw 'Build failed. Check the output above.' }
 New-Item -ItemType Directory -Path '.\dist' -Force | Out-Null
-Copy-Item -LiteralPath '.\backend\target\tap-deployment-checklist.jar' -Destination '.\dist\tap-deployment-checklist-v2.jar' -Force
-Write-Host 'Built dist\tap-deployment-checklist-v2.jar'
+Copy-Item -LiteralPath '.\backend\target\tap-deployment-checklist.jar' -Destination '.\dist\tap-deployment-checklist-history.jar' -Force
+Write-Host 'Built dist\tap-deployment-checklist-history.jar'

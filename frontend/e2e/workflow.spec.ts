@@ -38,7 +38,7 @@ test('save a change, suggest shared consumers, verify environment rows and expor
  await page.getByRole('button',{name:'Save draft',exact:true}).click();
  await expect(page.getByRole('status').filter({hasText:'Draft saved'})).toBeVisible();
  const downloadPromise=page.waitForEvent('download');
- await page.getByRole('button',{name:'Export PDF',exact:true}).click();
+ await page.getByRole('button',{name:'Generate & store PDF',exact:true}).click();
  const download=await downloadPromise;const file=await download.path();
  const bytes=await fs.readFile(file!);expect(bytes.subarray(0,5).toString()).toBe('%PDF-');
  await page.getByRole('button',{name:'Sign-offs',exact:false}).click();

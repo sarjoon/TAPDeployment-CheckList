@@ -63,7 +63,7 @@ test('100 components, 250 consumers, cross-page selection and paginated regressi
   await page.getByLabel('Search consumer directory').fill('Flow 250');
   await expect(page.getByRole('table',{name:'Consumer directory',exact:true}).locator('tbody tr')).toHaveCount(1);
 
-  await page.getByRole('button',{name:'Change register',exact:true}).click();
+  await page.getByRole('button',{name:'Checklist history',exact:true}).click();
   await page.getByRole('button',{name:'+ New change',exact:true}).click();
   await page.getByLabel('Ticket / defect ID *',{exact:true}).fill('SCALE-CHECK');
   await page.getByLabel('Change title *',{exact:true}).fill('Bulk component scope verification');

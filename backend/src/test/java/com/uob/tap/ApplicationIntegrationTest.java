@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:tap-test;DB_CLOSE_DELAY=-1"})
+@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:tap-test;DB_CLOSE_DELAY=-1","tap.reports.directory=${java.io.tmpdir}/tap-checklist-integration-reports"})
 @AutoConfigureMockMvc
 class ApplicationIntegrationTest {
  @Autowired MockMvc mvc;

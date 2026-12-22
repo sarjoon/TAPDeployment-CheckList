@@ -17,10 +17,10 @@ if errorlevel 1 (
   exit /b 1
 )
 if not exist "dist" mkdir "dist"
-copy /y "backend\target\tap-deployment-checklist.jar" "dist\tap-deployment-checklist-v2.jar" >nul
+copy /y "backend\target\tap-deployment-checklist.jar" "dist\tap-deployment-checklist-history.jar" >nul
 if errorlevel 1 (
   echo Could not update the runnable JAR. Stop the application before rebuilding.
   exit /b 1
 )
-echo Built dist\tap-deployment-checklist-v2.jar
+echo Built dist\tap-deployment-checklist-history.jar
 exit /b 0

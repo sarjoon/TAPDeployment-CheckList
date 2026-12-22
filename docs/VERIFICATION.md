@@ -38,3 +38,14 @@ Reproduce builds with build.ps1. Start the application with run.ps1 and open htt
 Component catalogue creation now uses createComponentId(). It uses native crypto.randomUUID when available and a UUID v4 fallback backed by crypto.getRandomValues on HTTP origins where randomUUID is unavailable. No browser security flags are required. Rebuilt Angular assets are included in backend/src/main/resources/static, so a normal build does not require npm.
 
 Verification: production Angular build and Maven executable-JAR packaging succeeded. The browser regression test disables randomUUID, creates two components, saves configuration, reloads, and verifies distinct UUID v4 identifiers and no browser errors. The existing mobile component editor test also passes using native randomUUID.
+
+## Latest checklist history and PDF archive
+
+- History displays one latest saved checklist per record, including drafts and FINAL records; no audit revision list is rendered.
+- Generate/Regenerate archives the PDF before returning it. Download returns saved bytes without regeneration. Edits mark the saved PDF outdated; the last generated PDF remains downloadable. Missing files and storage write failures have explicit responses.
+- The existing H2 schema is extended with report_archive using CREATE TABLE IF NOT EXISTS. Existing checklist/audit/configuration tables remain intact.
+- Launchers preserve an existing project/data database; new setups default to the external sibling TAPChecklistStorage folder. Absolute server TAP_DATA_DIR/TAP_REPORT_DIR settings are documented. No automatic movement of existing data is attempted.
+- Superseded PDF files remain on disk, while only the latest PDF metadata is visible.
+- Verification: 16 backend tests passed, 6 Edge browser tests passed, and the latest checklist plus byte-identical archived PDF survived a real process stop/start using isolated file-backed H2 storage.
+- Screenshot: backend/target/ui-checklist-history.png. Build: dist/tap-deployment-checklist-history.jar. Angular static output is committed under backend/src/main/resources/static; normal Maven builds do not need npm.
+- No live UOB server or user database was changed. No PDF layout changes were made.

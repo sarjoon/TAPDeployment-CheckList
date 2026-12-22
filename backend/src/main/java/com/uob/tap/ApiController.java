@@ -10,8 +10,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api")
 public class ApiController {
- private final RecordStore store;private final ChangeService service;private final PdfReport pdf;
- public ApiController(RecordStore store,ChangeService service,PdfReport pdf){this.store=store;this.service=service;this.pdf=pdf;}
+ private final RecordStore store;private final ChangeService service;private final PdfReport pdf;private final ReportArchive archive;
+ public ApiController(RecordStore store,ChangeService service,PdfReport pdf,ReportArchive archive){this.store=store;this.service=service;this.pdf=pdf;this.archive=archive;}
  @GetMapping("/health") public Map<String,String> health(){return Map.of("status","UP");}
  @GetMapping("/configuration") public ConfigEnvelope configuration(){return store.configuration();}
  @PutMapping("/configuration") public ConfigEnvelope configuration(@RequestBody @Valid ConfigEnvelope request){
@@ -31,6 +31,13 @@ public class ApiController {
   var record=store.get(id);
   return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
    .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=\"tap-change-"+id+"-r"+record.version()+".pdf\"")
-   .header(HttpHeaders.CACHE_CONTROL,"no-store").body(pdf.generate(record));
+   .header(HttpHeaders.CACHE_CONTROL,"no-store").body(archive.generate(id));
+ }
+ @GetMapping("/reports") public List<ReportArchive.ReportInfo> reports(){return archive.all();}
+ @PostMapping("/changes/{id}/report") public ResponseEntity<byte[]> generateReport(@PathVariable long id)throws IOException{return report(id);}
+ @GetMapping("/changes/{id}/report/download") public ResponseEntity<byte[]> storedReport(@PathVariable long id){
+  return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
+   .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=\"tap-change-"+id+".pdf\"")
+   .header(HttpHeaders.CACHE_CONTROL,"no-store").body(archive.download(id));
  }
 }

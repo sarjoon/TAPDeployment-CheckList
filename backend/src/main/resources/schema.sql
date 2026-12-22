@@ -12,3 +12,10 @@ CREATE TABLE IF NOT EXISTS change_audit (
  recorded_at VARCHAR(40) NOT NULL, actor VARCHAR(200) NOT NULL, payload CLOB NOT NULL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS audit_revision ON change_audit(change_id, revision);
+
+CREATE TABLE IF NOT EXISTS report_archive (
+ change_id BIGINT PRIMARY KEY REFERENCES change_record(id),
+ saved_version BIGINT NOT NULL,
+ generated_at VARCHAR(40) NOT NULL,
+ filename VARCHAR(200) NOT NULL
+);

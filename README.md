@@ -28,7 +28,7 @@ cd 'D:\Personal Projects\TapDeployment-CheckList'
 Open http://localhost:8080. To run directly using a functioning Java installation:
 
 ```text
-java -jar dist/tap-deployment-checklist-v2.jar
+java -jar dist/tap-deployment-checklist-history.jar
 ```
 
 The compiled Angular frontend is included in backend/src/main/resources/static and should be committed to Git. A normal build.cmd or mvn clean verify packages these files without Node, npm, or npm registry access. Maven still needs access to its Java dependencies through your approved Maven repository.
@@ -49,7 +49,7 @@ PDF reports include every saved field, status, ID, revision, catalogue revision,
 
 ## Storage and backup
 
-H2 defaults to `./data/tap-checklist.mv.db`, relative to the directory where the JAR is launched. The run script consistently uses the project directory. Configure an absolute path with TAP_DATA_DIR to decouple storage from the launch directory.
+For storage configuration and preservation of existing records, see Checklist history and stored PDFs below. Direct JAR launches retain the legacy ./data database default; the launch scripts preserve an existing local database or select an external folder for new installations.
 
 ```powershell
 $env:TAP_DATA_DIR = 'D:\TAPData'
@@ -111,7 +111,7 @@ npx.cmd playwright test
 
 Reports now use an overview, six numbered sections, component references, shaded tables, coloured results, readable Singapore timestamps and repeated table headings. The sample is output/pdf/TAP_Report_Sample.pdf. Long evidence is wrapped and paginated without truncation.
 
-The launch scripts prefer dist/tap-deployment-checklist-v2.jar. Build scripts refresh that runnable copy. Save your work and stop the application with Ctrl+C before restarting with run.cmd to load an update. The same data folder is reused.
+The launch scripts prefer dist/tap-deployment-checklist-history.jar. Build scripts refresh that runnable copy. Save your work and stop the application with Ctrl+C before restarting with run.cmd to load an update. The same data folder is reused.
 
 ## Managing larger catalogues
 
@@ -126,4 +126,31 @@ Configuration opens a searchable, paginated component table. Filter by type, own
 
 Capacity: 500 catalogue components; 2,000 consumer mappings per component; 300 components per change; 20,000 regression assessments and 5,000 deployment verification rows per change. Lists are currently loaded into the local browser and paginated there; this is designed for a trusted local workstation.
 
-The current executable is dist/tap-deployment-checklist-v2.jar. Existing data files are reused. Save your work, stop the existing application with Ctrl+C, run run.cmd, and refresh the browser to load this interface.
+The current executable is dist/tap-deployment-checklist-history.jar. Existing data files are reused. Save your work, stop the existing application with Ctrl+C, run run.cmd, and refresh the browser to load this interface.
+## Checklist history and stored PDFs
+
+Checklist history shows one row per saved change (draft or FINAL), containing its latest saved data. Older audit revisions are retained internally but are not listed in the UI. Use Open to continue editing the same checklist rather than creating a new change.
+
+Generate PDF / Regenerate PDF stores the generated PDF on the server and downloads it. Download PDF reads the existing bytes without regeneration. After a checklist is saved again, the stored PDF is labelled Outdated; Download previous PDF still retrieves that last generated file until Regenerate PDF replaces the visible entry. If the underlying file is unavailable, the row says File missing and regeneration is offered. Existing saved checklists appear automatically; PDFs generated before archival was implemented must be generated once to create a server copy. Browser downloads from the older application cannot be recovered automatically.
+
+Only the most recent generated PDF is listed per checklist. Superseded PDF files are retained on disk and are not shown as revision history. The archive metadata in H2 and the report folder must be backed up together. Do not remove archive files manually.
+
+### Persistent server deployment (Command Prompt)
+
+Stop the application and back up the EXISTING H2 database before changing paths. First locate the data/tap-checklist.mv.db currently used by the server. Set TAP_DATA_DIR to that existing database folder to preserve its records. Do not point to an empty folder expecting records to move automatically.
+
+Example for an existing database in D:\TAPChecklistStorage\database:
+
+```bat
+set "TAP_DATA_DIR=D:\TAPChecklistStorage\database"
+set "TAP_REPORT_DIR=D:\TAPChecklistStorage\reports"
+java -jar dist\tap-deployment-checklist-history.jar
+```
+
+For a Windows service, set these variables in the SERVICE configuration (an interactive Command Prompt setting does not update an existing service). On Linux, use absolute persistent paths in the service environment. Keep the same directories across restarts and JAR deployments and grant the application account read/write access. A missing/unwritable report folder causes a clear error; it does not return a PDF as if it had been archived.
+
+run.cmd and run.ps1 default new installations to a TAPChecklistStorage folder beside the project: database and reports subfolders. To preserve existing local installations they continue using project/data if its H2 database exists. They print the selected database and report directories at startup. Explicit TAP_DATA_DIR and TAP_REPORT_DIR always win. TAP_STORAGE_DIR can change the launchers' common default root.
+
+Direct java -jar launches keep the legacy ./data database default for compatibility; configure absolute TAP_DATA_DIR and TAP_REPORT_DIR on the server to avoid a different database when the working directory changes. No existing database is automatically moved or overwritten.
+
+Back up with the application stopped. Copy the complete database folder and reports folder, and restore both together. Replacing the JAR or frontend files must not replace these folders. Earlier checklist records can only be recovered from their original H2 database or a backup.

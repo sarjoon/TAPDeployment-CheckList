@@ -10,3 +10,4 @@ export interface ChangeForm {ticketId:string;title:string;type:string;summary:st
 export interface ChangeEnvelope {id:number;version:number;createdAt:string;updatedAt:string;data:ChangeForm}
 export interface AuditEntry {version:number;recordedAt:string;actor:string}
 export function blankForm():ChangeForm{return {ticketId:'',title:'',type:'Defect fix',summary:'',expectedBehavior:'',primaryInstrument:'',releaseId:'',developer:'',qaOwner:'',reviewer:'',tapVersion:'',entity:'',sourceReference:'',risk:'Medium',riskReason:'',status:'DRAFT',catalogueRevision:0,impactNotes:'',exceptionNotes:'',manifest:[],impacts:[],deployments:[],checks:[],developmentSignoff:'',packagingSignoff:'',qaSignoff:'',releaseSignoff:''};}
+export interface StoredReport {changeId:number;savedVersion:number;generatedAt:string;filename:string;outdated:boolean;available:boolean}
